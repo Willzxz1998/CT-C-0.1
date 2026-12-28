@@ -79,6 +79,10 @@ def add_potential_products(
         df["residue_usable_kt"] * df.get("biochar_yield", 0.0) * moisture_factor
     )
     df["compost_potential_kt"] = df["residue_usable_kt"] * df.get("compost_yield", 0.0)
+    # Residue inventory is wet mass (kt). CA content is mg/g FW = kg/t.
+    # 1 kt residue × 1 mg/g FW = 1000 kg CA.
+    ca_fw = pd.to_numeric(df.get("ca_content_mg_per_g_fw", 0.0), errors="coerce").fillna(0.0)
+    df["ca_potential_kg"] = df["residue_usable_kt"] * ca_fw * 1000.0
     return df
 
 

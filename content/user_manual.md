@@ -4,8 +4,8 @@
 The Sustainability Tool is an informational and decision-support portal for exploring horticultural biomass flows, residue inventories, and circular valorisation pathways in the **southern Netherlands and Flanders** region.
 
 ### Main functions
-- Visualise **horticultural production**, **residue inventory**, and **potential biochar and compost production**.
-- Calculate **GWP (kg CO2eq per kg crop production)** for horticultural crops under user-defined residue utilization scenarios.
+- Visualise **horticultural production**, **residue inventory**, and **potential production of residue-based products** (biochar, compost, or coumaric acid).
+- Calculate the **carbon footprint of circular crop production** (kg CO2eq per kg crop production) under user-defined residue utilization scenarios.
 - Filter by province, crop, and residue type.
 - Explore rankings, provincial contributions, stacked overviews, and an interactive regional map.
 - Contribute missing or updated data via **Data Contribution**.
@@ -16,7 +16,7 @@ Researchers, policymakers, growers, bioeconomy stakeholders, and students intere
 ### Workflow overview
 1. Open **Homepage** for context and valorisation products.
 2. Go to **Circular horticultural cultivation value chain** and set filters.
-3. Choose a data view (production, residue, biochar, compost, or GWP).
+3. Choose one of the four data types: horticultural production overview, residue inventory overview, potential production of residue-based product, or carbon footprint of circular crop production. For residue-based products, select biochar, compost, or coumaric acid.
 4. Explore charts and the map.
 5. Use **Data Contribution** to submit new or improved datasets.
 6. Consult **References** and this manual for methods and terminology.
@@ -41,8 +41,9 @@ Researchers, policymakers, growers, bioeconomy stakeholders, and students intere
 | **Horticultural residues** | Residues from open-field and protected horticulture in the study region. |
 | **Residue inventory** | Quantified residues by crop, province, and type. |
 | **Residue utilization** | Assumed share of residue entering a valorisation pathway. |
-| **GWP** | Global Warming Potential (expressed here as greenhouse gas emissions, in kg CO2-equivalent). |
+| **Carbon footprint** | Greenhouse gas emissions expressed as kg CO2-equivalent per kg crop production. |
 | **Coumaric acid** | Phenolic compound recoverable via biorefinery; a project valorisation product. |
+| **Coumaric acid content** | Fresh-weight concentration of coumaric acid in the residue (mg/g FW). |
 | **SNF region** | Southern Netherlands and Flanders (eight NUTS2 provinces). |
 
 ---
@@ -54,14 +55,15 @@ Researchers, policymakers, growers, bioeconomy stakeholders, and students intere
 | **Residue inventory** | **Wet mass** (kt) |
 | **Compost production (potential)** | **Wet mass** (kt) |
 | **Biochar production (potential)** | **Dry mass** (kt) |
-| **GWP of horticultural production and residue utilization** | **kg CO2eq per kg crop production** |
+| **Coumaric acid production (potential)** | **Mass of CA** (kg), from wet residue inventory |
+| **Carbon footprint of circular crop production** | **kg CO2eq per kg crop production** |
 
-For the **GWP** view, the tool combines:
+For the **carbon footprint** view, the tool combines:
 - production emission per kg crop production,
 - residue mass per kg crop production,
 - and user-defined residue utilization shares.
 
-Overall GWP per kg crop production is:
+Overall carbon footprint per kg crop production is:
 
 > production emission + residue_mass × Σ (residue_share × utilization_emission)
 
@@ -77,6 +79,28 @@ Potential biochar also applies a moisture correction:
 
 > **Potential biochar ∝ biochar yield × residue inventory × (100 − initial moisture) / (100 − final moisture)**
 
+Potential coumaric acid uses **fresh-weight** CA content, because residue inventory is wet mass. Only crops with a fresh-weight value appear in the crop list. The selected values currently used in the tool are:
+
+| Crop | CA content (mg/g FW) | Source |
+|------|----------------------|--------|
+| Asparagus | 0.003636 | (This project) |
+| Blueberries | 0.00711 | (This project) |
+| Broccoli | 0.0011 | I. Lee et al., 2011 |
+| Brussels sprouts | 0.01756 | J. Doniec et al., 2022 |
+| Cauliflower | 0.087 | N. Huynh et al., 2016 |
+| Celeriac | 0.08154 | M. Nicetin et al., 2022 |
+| Leek | 0.0029 | H. Beretta et al., 2017 |
+| Spinach | 0.015 | A. Bunea et al., 2008 |
+| White cabbage | 0.00255 | I. Lee et al., 2011 |
+
+Nettle also has a project measurement, but it is not included in the residue inventory and therefore does not appear in the charts.
+
+> **Potential CA (kg) = residue inventory (kt) × utilization × CA content (mg/g FW) × 1000**
+
+Literature values are labelled with author and year, for example `I. Lee et al., 2011`. Project measurements are labelled `(This project)`. Full sources are listed together with the other references under **References**.
+
+Potential biochar only lists crops that have a biochar yield in the backend data. Crops without a biochar yield, such as beetroot, are omitted from that product view.
+
 ---
 
 ## 4. Database reference year
@@ -91,7 +115,7 @@ Primary background dataset:
 
 > **Residual Biomass Flows from Horticulture in the Southern Netherlands and Flanders and Biorefinery Concepts**
 
-Project data are maintained in `data/CTCdata.xlsx` (production, residue inventory, conversion parameters).
+Project data are maintained in `data/CTCdata.xlsx`, including production, residue inventory, conversion parameters, emission factors, and the selected fresh-weight coumaric acid content sheet (`CA_content`).
 
 ---
 

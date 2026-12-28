@@ -31,13 +31,36 @@ DATA_TYPES = {
     "Residue Inventory Overview": "residue_kt",
     "Potential Biochar Production": "biochar_potential_kt",
     "Potential Compost Production": "compost_potential_kt",
-    "GWP of horticultural production and residue utilization": "gwp_total_kgco2eq_per_kg_crop",
+    "Potential Coumaric Acid Production": "ca_potential_kg",
+    "Carbon footprint of circular crop production": "gwp_total_kgco2eq_per_kg_crop",
 }
+
+PUBLIC_DATA_TYPES = [
+    "Horticultural Production Overview",
+    "Residue Inventory Overview",
+    "Potential production of residue-based product",
+    "Carbon footprint of circular crop production",
+]
 
 PRODUCT_TYPES = [
     "Potential Biochar Production",
     "Potential Compost Production",
+    "Potential Coumaric Acid Production",
 ]
+
+PRODUCT_VIEW = "Potential production of residue-based product"
+PRODUCT_CHOICES = ["Biochar", "Compost", "Coumaric acid"]
+PRODUCT_INTERNAL_VIEW = {
+    "Biochar": "Potential Biochar Production",
+    "Compost": "Potential Compost Production",
+    "Coumaric acid": "Potential Coumaric Acid Production",
+}
+
+CA_VIEW = "Potential Coumaric Acid Production"
+BIOCHAR_VIEW = "Potential Biochar Production"
+COMPOST_VIEW = "Potential Compost Production"
+CARBON_VIEW = "Carbon footprint of circular crop production"
+RESIDUE_VIEW = "Residue Inventory Overview"
 
 PRODUCTION_VIEW = "Horticultural Production Overview"
 
@@ -62,6 +85,7 @@ CREATOR_ONLY_SUBPANELS = [
 CREATOR_PASSWORD = os.environ.get("SUSTOOL_CREATOR_PASSWORD", "ctc-maintainer")
 
 EXCEL_PATH = "data/CTCdata.xlsx"
+CA_CONTENT_PATH = "data/CA_content_for_tool.xlsx"
 GEOJSON_PATH = "data/geo/snf_nuts2.geojson"
 USER_MANUAL_PATH = "content/user_manual.md"
 
@@ -69,6 +93,7 @@ SHEETS = {
     "production": "Crop_production",
     "residue": "Residue_inventory",
     "conversion": "Conversion_parameters",
+    "ca": "CA_content",
     "crop_emi": "Crop_pro_emi",
     "resi_uti_emi": "Resi_uti_emission",
 }

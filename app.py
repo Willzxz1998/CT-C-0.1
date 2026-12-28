@@ -10,16 +10,24 @@ import pandas as pd
 import streamlit as st
 
 from src.config import (
+    BIOCHAR_VIEW,
+    CA_CONTENT_PATH,
+    CA_VIEW,
+    CARBON_VIEW,
     CITATION_FORMAT_EXAMPLE,
+    COMPOST_VIEW,
     CREATOR_ONLY_SUBPANELS,
     CREATOR_PASSWORD,
     DATA_CONTRIBUTION_PANEL,
-    DATA_TYPES,
     DEFAULT_YEAR,
     EXCEL_PATH,
     MISSING_DATA_LOG_PATH,
+    PRODUCT_CHOICES,
+    PRODUCT_INTERNAL_VIEW,
+    PRODUCT_VIEW,
     PRODUCTION_VIEW,
-    PRODUCT_TYPES,
+    PUBLIC_DATA_TYPES,
+    RESIDUE_VIEW,
     SNF_PROVINCES,
     USER_MANUAL_PANEL,
     USER_MANUAL_PATH,
@@ -37,6 +45,7 @@ from src.ui_helpers import (
 from src.data_loader import (
     filter_by_year,
     get_available_filters,
+    read_ca_references,
     read_excel_data,
     read_production_data,
     read_gwp_input_data,
@@ -51,6 +60,7 @@ from src.calculations import (
     stacked_by_province_and_crop,
 )
 from src.visualizations import (
+    PLOTLY_CONFIG,
     bar_chart_rank_by_crop,
     pie_chart_by_province,
     stacked_bar_by_province_and_crop,
@@ -287,10 +297,13 @@ def load_gwp_inputs(data_mtime: float = 0.0):
 
 def get_ctcdata_mtime() -> float:
     """Used to automatically invalidate cached data after Excel updates."""
-    try:
-        return float(Path(EXCEL_PATH).stat().st_mtime)
-    except Exception:
-        return 0.0
+    mtimes = []
+    for path in (EXCEL_PATH, CA_CONTENT_PATH):
+        try:
+            mtimes.append(float(Path(path).stat().st_mtime))
+        except Exception:
+            mtimes.append(0.0)
+    return max(mtimes) if mtimes else 0.0
 
 
 def load_intro_paragraphs() -> list[str]:
@@ -348,6 +361,55 @@ def format_paragraphs_as_markdown(paragraphs: list[str]) -> str:
     return "\n\n".join(blocks)
 
 
+def format_ca_reference_lines() -> list[str]:
+    """Format CA sources in the same bibliographic style as the main reference list."""
+    ca_refs = read_ca_references()
+    if ca_refs.empty:
+        return []
+    shown: set[str] = set()
+    lines: list[str] = []
+    for _, row in ca_refs.iterrows():
+        citation = str(row.get("Citation", "")).strip()
+        if not citation or citation in shown:
+            continue
+        shown.add(citation)
+        origin = str(row.get("Origin", "")).strip()
+        if origin == "This project" or citation == "(This project)":
+            lines.append(
+                "(This project). Coumaric acid content measured in asparagus, blueberry and nettle residues."
+            )
+            continue
+        authors = str(row.get("Authors", "")).strip()
+        year = row.get("Year")
+        title = str(row.get("Title", "")).strip()
+        journal = str(row.get("Journal", "")).strip()
+        doi = str(row.get("DOI", "")).strip()
+        source = str(row.get("Source", "")).strip()
+        year_txt = ""
+        if pd.notna(year) and str(year).strip():
+            try:
+                year_txt = str(int(float(year)))
+            except Exception:
+                year_txt = str(year).strip()
+        bits: list[str] = []
+        if authors:
+            bits.append(authors.rstrip(".") + ".")
+        elif citation:
+            bits.append(citation.rstrip(".") + ".")
+        if year_txt:
+            bits.append(f"({year_txt}).")
+        if title:
+            bits.append(title.rstrip(".") + ".")
+        if journal:
+            bits.append(journal.rstrip(".") + ".")
+        if doi and doi.lower() != "nan":
+            bits.append(f"https://doi.org/{doi}")
+        elif source and source.lower() != "nan":
+            bits.append(source.split("?")[0])
+        lines.append(" ".join(bits).strip())
+    return [line for line in lines if line]
+
+
 def load_references_text() -> str:
     paragraphs = load_intro_paragraphs()
     refs: list[str] = []
@@ -363,6 +425,13 @@ def load_references_text() -> str:
             refs.append(stripped)
     if not refs:
         refs = [p for p in paragraphs[-12:] if not p.strip().lower().startswith("reference")]
+    existing = " ".join(refs).lower()
+    for line in format_ca_reference_lines():
+        key = line.split(".")[0].strip().lower()
+        if key and key in existing:
+            continue
+        refs.append(line)
+        existing += " " + line.lower()
     return "\n\n".join(refs)
 
 
@@ -389,7 +458,7 @@ def render_home():
             """
 <div class="how-card">
 <b>1. Choose a view</b><br>
-Open <i>Circular horticultural cultivation value chain</i> and pick production, residue, or potential product views.
+Open <i>Circular horticultural cultivation value chain</i> and pick one of the four data types, including residue-based products and carbon footprint.
 </div>
 """,
             unsafe_allow_html=True,
@@ -428,19 +497,18 @@ def render_visualization_panel():
     st.title("Circular horticultural cultivation value chain")
 
     with st.expander("Filters", expanded=True):
-        top = st.columns([2, 1])
-        data_type_label = top[0].selectbox(
+        data_type_label = st.selectbox(
             "1. Data type",
-            options=list(DATA_TYPES.keys()),
+            options=PUBLIC_DATA_TYPES,
             index=0,
             help=help_text("Residue inventory"),
         )
         is_production_view = data_type_label == PRODUCTION_VIEW
-        is_gwp_view = data_type_label == "GWP of horticultural production and residue utilization"
+        is_gwp_view = data_type_label == CARBON_VIEW
+        is_product_view = data_type_label == PRODUCT_VIEW
         year = DEFAULT_YEAR  # Fixed reference year; documented in User Manual
-        if top[1].button("Reload data", help="Refresh charts after updating data/CTCdata.xlsx"):
-            st.cache_data.clear()
-            st.rerun()
+        selected_product = None
+        active_view = data_type_label
 
         if is_gwp_view:
             crop_emi_df, resi_uti_df = load_gwp_inputs(data_mtime=get_ctcdata_mtime())
@@ -543,6 +611,20 @@ def render_visualization_panel():
             if df_year is not None and "residue_type" in df_year.columns:
                 residue_types_all = sorted(df_year["residue_type"].dropna().unique().tolist())
 
+            if is_product_view:
+                selected_product = st.radio(
+                    "Residue-based product",
+                    options=PRODUCT_CHOICES,
+                    horizontal=True,
+                )
+                active_view = PRODUCT_INTERNAL_VIEW[selected_product]
+                if selected_product == "Biochar":
+                    crop_mask = pd.to_numeric(df_year["biochar_yield"], errors="coerce").fillna(0) > 0
+                    crops_all = sorted(df_year.loc[crop_mask, "crop"].dropna().unique().tolist())
+                elif selected_product == "Coumaric acid":
+                    crop_mask = pd.to_numeric(df_year["ca_content_mg_per_g_fw"], errors="coerce").fillna(0) > 0
+                    crops_all = sorted(df_year.loc[crop_mask, "crop"].dropna().unique().tolist())
+
             mid = st.columns([1, 2])
             geo_scope = mid[0].radio(
                 "2. Geographic scope",
@@ -565,6 +647,7 @@ def render_visualization_panel():
                 "3. Crops",
                 options=crops_all,
                 default=crops_all,
+                key=f"residue_crops_{selected_product or 'inventory'}",
             )
 
             selected_residue_types = None
@@ -577,7 +660,7 @@ def render_visualization_panel():
                 )
 
             utilization_rate = 1.0
-            if data_type_label in PRODUCT_TYPES:
+            if is_product_view:
                 utilization_percent = st.slider(
                     "4. Residue utilization (%)",
                     min_value=1,
@@ -649,7 +732,7 @@ def render_visualization_panel():
             ]
         )
 
-        st.subheader("GWP results")
+        st.subheader("Carbon footprint results")
         st.dataframe(
             table_df,
             use_container_width=True,
@@ -705,13 +788,13 @@ def render_visualization_panel():
         # Download as XLSX (Excel-friendly).
         xlsx_buffer = io.BytesIO()
         with pd.ExcelWriter(xlsx_buffer, engine="openpyxl") as writer:
-            export_df.to_excel(writer, index=False, sheet_name="GWP results")
+            export_df.to_excel(writer, index=False, sheet_name="Carbon footprint")
         xlsx_bytes = xlsx_buffer.getvalue()
 
         st.download_button(
             "Download results (XLSX)",
             data=xlsx_bytes,
-            file_name="gwp_horticultural_production.xlsx",
+            file_name="carbon_footprint_circular_crop_production.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             use_container_width=True,
         )
@@ -733,26 +816,34 @@ def render_visualization_panel():
         fig = gwp_stacked_bar_by_components(
             components_long, unit="kg CO2eq"
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, use_container_width=True, config=PLOTLY_CONFIG)
         return
 
     # Terminology hints for the active view
-    if data_type_label == "Potential Biochar Production":
+    if active_view == BIOCHAR_VIEW:
         st.caption(
             f"{term_label('Biochar', 'Biochar')} (dry mass) · "
             f"{term_label('Pyrolysis', 'Pyrolysis')} · "
             f"{term_label('Biochar yield', 'Biochar yield')}",
             unsafe_allow_html=True,
         )
-    elif data_type_label == "Potential Compost Production":
+    elif active_view == COMPOST_VIEW:
         st.caption(
             f"{term_label('Compost', 'Compost')} (wet mass) · "
             f"{term_label('Residue inventory', 'Residue inventory')}",
             unsafe_allow_html=True,
         )
-    elif data_type_label == "Residue Inventory Overview":
+    elif data_type_label == RESIDUE_VIEW:
         st.caption(
             f"{term_label('Residue inventory', 'Residue inventory')} (wet mass)",
+            unsafe_allow_html=True,
+        )
+    elif active_view == CA_VIEW:
+        st.caption(
+            f"{term_label('Coumaric acid', 'Coumaric acid')} · "
+            f"{term_label('Coumaric acid content', 'Fresh-weight CA content')} · "
+            f"{term_label('Residue inventory', 'Residue inventory')} (wet mass). "
+            "Crops are included when fresh-weight CA content is available.",
             unsafe_allow_html=True,
         )
 
@@ -767,12 +858,14 @@ def render_visualization_panel():
         df_with_products = add_potential_products(df_year, utilization_rate=utilization_rate)
         grouped = aggregate_for_view(
             df_with_products,
-            data_type_label=data_type_label,
+            data_type_label=active_view,
             provinces=selected_provinces,
             crops=selected_crops,
             residue_types=selected_residue_types,
         )
         filtered_for_tech = df_with_products.copy()
+        if active_view == CA_VIEW:
+            grouped = grouped[grouped["value"] > 0]
 
     by_crop = summary_by_crop(grouped)
     by_crop = by_crop[by_crop["value"] > 0]
@@ -780,18 +873,19 @@ def render_visualization_panel():
     stacked = stacked_by_province_and_crop(grouped)
 
     value_label = data_type_label
+    if is_product_view and selected_product:
+        value_label = f"Potential {selected_product.lower()} production"
 
     summary_bits = [
         f"**View:** {data_type_label}",
         f"**Provinces:** {', '.join(selected_provinces) if selected_provinces else 'None'}",
         f"**Crops:** {', '.join(selected_crops) if selected_crops else 'None'}",
     ]
-    if is_production_view:
-        summary_bits.append("**Data source:** `Crop_production` sheet (backend)")
-        summary_bits.append(f"**Crops loaded:** {len(crops_all)} ({', '.join(crops_all)})")
+    if is_product_view and selected_product:
+        summary_bits.insert(1, f"**Product:** {selected_product}")
     if selected_residue_types:
         summary_bits.append(f"**Residue type:** {', '.join(selected_residue_types)}")
-    if data_type_label in PRODUCT_TYPES:
+    if is_product_view:
         summary_bits.append(f"**Residue utilization:** {int(utilization_rate * 100)}%")
 
     summary_html = "<br/>".join(summary_bits)
@@ -810,7 +904,7 @@ def render_visualization_panel():
 
     hover_info_col = None
     by_crop_with_hover = by_crop.copy()
-    if data_type_label == "Potential Biochar Production":
+    if active_view == BIOCHAR_VIEW:
         hover_info_col = "hover_info"
 
         def _biochar_hover(g: pd.DataFrame) -> pd.Series:
@@ -857,7 +951,7 @@ def render_visualization_panel():
                     use_container_width=True,
                     hide_index=True,
                 )
-    elif data_type_label == "Potential Compost Production":
+    elif active_view == COMPOST_VIEW:
         hover_info_col = "hover_info"
         meta = (
             filtered_for_tech.groupby("crop", as_index=False)
@@ -879,6 +973,64 @@ def render_visualization_panel():
             .reset_index(drop=True)
         )
         by_crop_with_hover = by_crop.merge(meta, on="crop", how="left")
+    elif active_view == CA_VIEW:
+        hover_info_col = "hover_info"
+
+        def _ca_hover(g: pd.DataFrame) -> pd.Series:
+            row = g.iloc[0]
+            content = pd.to_numeric(row.get("ca_content_mg_per_g_fw"), errors="coerce")
+            citation = str(row.get("ca_citation", "")).strip()
+            residue = str(row.get("ca_residue", "")).strip()
+            parts = []
+            if pd.notna(content) and content > 0:
+                parts.append(f"CA content: {content:.4g} mg/g FW")
+            if residue:
+                parts.append(residue)
+            if citation:
+                parts.append(citation)
+            hover = " · ".join(parts) if parts else "No fresh-weight CA content"
+            return pd.Series({"hover_info": hover})
+
+        meta = (
+            filtered_for_tech.groupby("crop", as_index=False)
+            .apply(_ca_hover, include_groups=False)
+            .reset_index(drop=True)
+        )
+        by_crop_with_hover = by_crop.merge(meta, on="crop", how="left")
+
+        with st.expander("Coumaric acid content used in this view", expanded=False):
+            ref = (
+                filtered_for_tech[
+                    pd.to_numeric(filtered_for_tech["ca_content_mg_per_g_fw"], errors="coerce") > 0
+                ]
+                .drop_duplicates(subset=["crop"])
+                .sort_values(["crop"])
+            )
+            if ref.empty:
+                st.caption("No fresh-weight CA content for the current selection.")
+            else:
+                display = ref.assign(
+                    **{
+                        "Crop": ref["crop"],
+                        "Residue": ref.get("ca_residue", ""),
+                        "CA content (mg/g FW)": pd.to_numeric(
+                            ref["ca_content_mg_per_g_fw"], errors="coerce"
+                        ).map(lambda x: f"{x:.4g}"),
+                        "Citation": ref["ca_citation"].astype(str),
+                    }
+                )
+                st.dataframe(
+                    display[["Crop", "Residue", "CA content (mg/g FW)", "Citation"]],
+                    use_container_width=True,
+                    hide_index=True,
+                )
+                st.caption(
+                    "Literature values are labelled with author and year. "
+                    "Project measurements are labelled (This project). "
+                    "Full sources are listed under References."
+                )
+
+    chart_unit = "kg" if active_view == CA_VIEW else "kt"
 
     tab1, tab2, tab3, tab4 = st.tabs([
         "Crop ranking (Bar)",
@@ -897,20 +1049,20 @@ def render_visualization_panel():
                 unit="kt",
             )
         else:
-            st.subheader(data_type_label)
+            st.subheader(value_label)
             fig_bar = bar_chart_rank_by_crop(
                 by_crop_with_hover,
                 value_label,
                 title="Crop ranking",
-                unit="kt",
+                unit=chart_unit,
                 hover_col=hover_info_col,
             )
-        st.plotly_chart(fig_bar, use_container_width=True)
+        st.plotly_chart(fig_bar, use_container_width=True, config=PLOTLY_CONFIG)
 
     with tab2:
         pie_title = "Provincial contribution" if is_production_view else "Provincial contribution"
-        fig_pie = pie_chart_by_province(by_province, value_label, title=pie_title, unit="kt")
-        st.plotly_chart(fig_pie, use_container_width=True)
+        fig_pie = pie_chart_by_province(by_province, value_label, title=pie_title, unit=chart_unit)
+        st.plotly_chart(fig_pie, use_container_width=True, config=PLOTLY_CONFIG)
 
     with tab3:
         stack_label = "Horticultural production" if is_production_view else value_label
@@ -918,14 +1070,14 @@ def render_visualization_panel():
             stacked,
             stack_label,
             title="Overview by province and crop",
-            unit="kt",
+            unit=chart_unit,
         )
-        st.plotly_chart(fig_stack, use_container_width=True)
+        st.plotly_chart(fig_stack, use_container_width=True, config=PLOTLY_CONFIG)
 
     with tab4:
         st.subheader("SNF choropleth map")
-        fig_map = choropleth_snf(by_province, value_label)
-        st.plotly_chart(fig_map, use_container_width=True)
+        fig_map = choropleth_snf(by_province, value_label, unit=chart_unit)
+        st.plotly_chart(fig_map, use_container_width=True, config=PLOTLY_CONFIG)
 
 
 def render_data_contribution_panel():
@@ -1079,9 +1231,10 @@ def render_about():
         """
 ### Updating the data
 
-- All core data are loaded from `data/CTCdata.xlsx` (3 sheets).
+- All core data are loaded from `data/CTCdata.xlsx` (production, residue inventory, conversion parameters, emissions, and coumaric acid content).
 - **Horticultural production overview** reads only the `Crop_production` sheet.
 - Residue and product views use `Residue_inventory` merged with `Conversion_parameters`.
+- Potential coumaric acid production uses fresh-weight CA content from the `CA_content` sheet.
 - NUTS2 IDs map to the eight SNF provinces; boundaries come from `data/geo/snf_nuts2.geojson`.
 
 ### Maintainer access

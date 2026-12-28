@@ -6,6 +6,7 @@ from typing import Tuple
 import pandas as pd
 
 from .config import (
+    CA_CONTENT_PATH,
     COLS,
     SHEETS,
     DEFAULT_YEAR,
@@ -186,7 +187,75 @@ def read_excel_data(path: str | Path = EXCEL_PATH) -> pd.DataFrame:
     df_out = df_out.dropna(subset=["province", "crop"])
     df_out = df_out[df_out["residue_type"] != ""]
 
+    ca = read_ca_content()
+    df_out = df_out.merge(ca, on="crop", how="left")
+    df_out["ca_content_mg_per_g_fw"] = pd.to_numeric(
+        df_out.get("ca_content_mg_per_g_fw"), errors="coerce"
+    ).fillna(0.0)
+    df_out["ca_citation"] = df_out.get("ca_citation", pd.Series(dtype=str)).fillna("")
+    df_out["ca_origin"] = df_out.get("ca_origin", pd.Series(dtype=str)).fillna("")
+
     return df_out
+
+
+def _ca_excel_source(path: str | Path | None = None) -> tuple[Path, str]:
+    """Prefer the CA_content sheet in CTCdata.xlsx; fall back to the standalone file."""
+    if path is not None:
+        excel_path = _ensure_path(path)
+        sheet = "CA_content" if excel_path.name == Path(EXCEL_PATH).name else "CA_content_FW"
+        return excel_path, sheet
+    ctc_path = _ensure_path(EXCEL_PATH)
+    if ctc_path.exists():
+        try:
+            xl = pd.ExcelFile(ctc_path)
+            if SHEETS["ca"] in xl.sheet_names:
+                return ctc_path, SHEETS["ca"]
+        except Exception:
+            pass
+    return _ensure_path(CA_CONTENT_PATH), "CA_content_FW"
+
+
+def read_ca_content(path: str | Path | None = None) -> pd.DataFrame:
+    """Load fresh-weight coumaric acid content by crop."""
+    excel_path, sheet = _ca_excel_source(path)
+    empty = pd.DataFrame(
+        columns=["crop", "ca_content_mg_per_g_fw", "ca_citation", "ca_origin", "ca_residue"]
+    )
+    if not excel_path.exists():
+        return empty
+
+    raw = pd.read_excel(excel_path, sheet_name=sheet)
+    required = ["Crop", "CA_content_mg_per_g_FW", "Citation"]
+    missing = [c for c in required if c not in raw.columns]
+    if missing:
+        raise ValueError(f"Missing required columns in {excel_path.name}: {missing}")
+
+    out = pd.DataFrame(
+        {
+            "crop": raw["Crop"].astype(str).str.strip(),
+            "ca_content_mg_per_g_fw": pd.to_numeric(raw["CA_content_mg_per_g_FW"], errors="coerce"),
+            "ca_citation": raw["Citation"].fillna("").astype(str).str.strip(),
+            "ca_origin": raw["Origin"].fillna("").astype(str).str.strip()
+            if "Origin" in raw.columns
+            else "",
+            "ca_residue": raw["Residue"].fillna("").astype(str).str.strip()
+            if "Residue" in raw.columns
+            else "",
+        }
+    )
+    out = out.dropna(subset=["crop"])
+    out = out[out["ca_content_mg_per_g_fw"].notna() & (out["ca_content_mg_per_g_fw"] > 0)]
+    return out.drop_duplicates(subset=["crop"], keep="first").reset_index(drop=True)
+
+
+def read_ca_references(path: str | Path | None = None) -> pd.DataFrame:
+    """Load bibliographic rows for the CA sources used in the tool."""
+    excel_path, sheet = _ca_excel_source(path)
+    if not excel_path.exists():
+        return pd.DataFrame()
+    raw = pd.read_excel(excel_path, sheet_name=sheet)
+    cols = [c for c in ["Citation", "Year", "Authors", "Title", "Journal", "DOI", "Source", "Crop", "Origin"] if c in raw.columns]
+    return raw[cols].copy()
 
 
 def filter_by_year(df: pd.DataFrame, year: int = DEFAULT_YEAR) -> pd.DataFrame:

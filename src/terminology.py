@@ -53,11 +53,16 @@ TERMS: dict[str, str] = {
         "reported in wet mass (kt)."
     ),
     "Residue utilization": (
-        "Share of available residue assumed to enter a valorisation pathway (biochar or compost)."
+        "Share of available residue assumed to enter a valorisation pathway "
+        "(biochar, compost, or coumaric acid recovery)."
     ),
     "Coumaric acid": (
         "A phenolic compound that can be recovered from certain horticultural residues "
         "through biorefinery routes; highlighted as a valorisation product in the project."
+    ),
+    "Coumaric acid content": (
+        "Mass of coumaric acid per gram of fresh residue (mg/g FW). "
+        "Crops are included when a fresh-weight value is available, because residue inventory is wet mass."
     ),
     "SNF region": (
         "Southern Netherlands and Flanders: eight NUTS2 provinces covered by this tool."

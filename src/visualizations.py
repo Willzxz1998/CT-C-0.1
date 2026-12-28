@@ -18,25 +18,64 @@ def _load_geojson(path: str | Path = GEOJSON_PATH) -> dict:
         return json.load(f)
 
 
-def apply_chart_theme(fig: go.Figure, *, height: int | None = None) -> go.Figure:
+PLOTLY_CONFIG = {
+    "displaylogo": False,
+    "toImageButtonOptions": {
+        "format": "png",
+        "filename": "sustool_chart",
+        "scale": 2,
+    },
+}
+
+
+def apply_chart_theme(
+    fig: go.Figure,
+    *,
+    height: int | None = None,
+    legend_below: bool = False,
+    n_legend_items: int = 0,
+    showlegend: bool | None = None,
+) -> go.Figure:
+    bottom = 56
+    legend: dict = {
+        "orientation": "h",
+        "yanchor": "bottom",
+        "y": 1.02,
+        "xanchor": "right",
+        "x": 1,
+        "font": {"size": 11},
+        "bgcolor": "rgba(255,255,255,0.9)",
+    }
+    if legend_below:
+        items_per_row = 5 if n_legend_items > 12 else 4
+        rows = max(1, (max(n_legend_items, 1) + items_per_row - 1) // items_per_row)
+        bottom = 118 + rows * 26
+        legend = {
+            "orientation": "h",
+            "yanchor": "top",
+            "y": -0.36,
+            "xanchor": "center",
+            "x": 0.5,
+            "font": {"size": 10 if n_legend_items > 16 else 11},
+            "bgcolor": "#FFFFFF",
+            "tracegroupgap": 6,
+        }
+        if height is not None:
+            height = height + 40 + rows * 26
+
     layout_kwargs: dict = {
         "template": "plotly_white",
         "font": {"family": "Inter, Segoe UI, Helvetica, Arial, sans-serif", "size": 13, "color": "#1B4332"},
         "title_font": {"size": 18, "color": "#1B4332"},
-        "margin": {"l": 48, "r": 28, "t": 56, "b": 48},
-        "paper_bgcolor": "rgba(0,0,0,0)",
-        "plot_bgcolor": "#F8FBF8",
-        "legend": {
-            "orientation": "h",
-            "yanchor": "bottom",
-            "y": 1.02,
-            "xanchor": "right",
-            "x": 1,
-            "font": {"size": 11},
-        },
+        "margin": {"l": 56, "r": 28, "t": 64, "b": bottom},
+        "paper_bgcolor": "#FFFFFF",
+        "plot_bgcolor": "#FFFFFF",
+        "legend": legend,
     }
     if height is not None:
         layout_kwargs["height"] = height
+    if showlegend is not None:
+        layout_kwargs["showlegend"] = showlegend
     fig.update_layout(**layout_kwargs)
     fig.update_xaxes(gridcolor="#E8F0E8", zerolinecolor="#C8E6C9")
     fig.update_yaxes(gridcolor="#E8F0E8", zerolinecolor="#C8E6C9")
@@ -79,7 +118,7 @@ def bar_chart_rank_by_crop(
             hovertemplate="<b>%{y}</b><br>%{x:.3f} " + unit + "<extra></extra>"
         )
     fig.update_layout(yaxis={"categoryorder": "total ascending"})
-    return apply_chart_theme(fig, height=dynamic_height)
+    return apply_chart_theme(fig, height=dynamic_height, showlegend=False)
 
 
 def pie_chart_by_province(
@@ -106,7 +145,8 @@ def pie_chart_by_province(
         texttemplate="%{label}<br>%{value:.2f} " + unit,
         hovertemplate="<b>%{label}</b><br>%{value:.3f} " + unit + "<br>%{percent}<extra></extra>",
     )
-    return apply_chart_theme(fig, height=480)
+    n_items = int(df["province"].nunique()) if "province" in df.columns else len(df)
+    return apply_chart_theme(fig, height=520, legend_below=True, n_legend_items=n_items)
 
 
 def stacked_bar_by_province_and_crop(
@@ -132,7 +172,8 @@ def stacked_bar_by_province_and_crop(
     )
     fig.update_traces(hovertemplate="%{x}<br>%{fullData.name}: %{y:.3f} " + unit + "<extra></extra>")
     fig.update_layout(xaxis_tickangle=-28)
-    return apply_chart_theme(fig, height=520)
+    n_items = int(df["crop"].nunique()) if "crop" in df.columns else 0
+    return apply_chart_theme(fig, height=540, legend_below=True, n_legend_items=n_items)
 
 
 def choropleth_snf(
@@ -140,6 +181,7 @@ def choropleth_snf(
     value_label: str,
     geojson_path: str | Path = GEOJSON_PATH,
     province_field_geojson: str = "name",
+    unit: str = "kt",
 ) -> go.Figure:
     if df.empty:
         fig = px.choropleth(title="No data to display")
@@ -165,9 +207,9 @@ def choropleth_snf(
         labels={"value": value_label, "province": "Province"},
         title=f"{value_label} — SNF map (province level)",
     )
-    fig.update_geos(fitbounds="locations", visible=False)
-    fig.update_layout(coloraxis_colorbar={"title": {"text": f"{value_label} (kt)"}})
-    fig.update_traces(hovertemplate="<b>%{location}</b><br>%{z:.3f} kt<extra></extra>")
+    fig.update_geos(fitbounds="locations", visible=False, bgcolor="#FFFFFF")
+    fig.update_layout(coloraxis_colorbar={"title": {"text": f"{value_label} ({unit})"}})
+    fig.update_traces(hovertemplate="<b>%{location}</b><br>%{z:.3f} " + unit + "<extra></extra>")
 
     label_df = map_df.dropna(subset=["label_lat", "label_lon"])
     if not label_df.empty:
@@ -182,13 +224,13 @@ def choropleth_snf(
                 textfont={"size": 11, "color": "#1B4332"},
             )
         )
-    return apply_chart_theme(fig, height=560)
+    return apply_chart_theme(fig, height=560, showlegend=False)
 
 
 def gwp_stacked_bar_by_components(
     components_df: pd.DataFrame,
     *,
-    title: str = "GWP breakdown per kg crop production",
+    title: str = "Carbon footprint breakdown per kg crop production",
     unit: str = "kg CO2eq",
 ) -> go.Figure:
     """
@@ -214,4 +256,5 @@ def gwp_stacked_bar_by_components(
         hovertemplate="<b>%{x}</b><br>%{fullData.name}: %{y:.6f}<extra></extra>"
     )
     fig.update_layout(xaxis_tickangle=0)
-    return apply_chart_theme(fig, height=480)
+    n_items = int(components_df["component"].nunique()) if "component" in components_df.columns else 0
+    return apply_chart_theme(fig, height=500, legend_below=True, n_legend_items=n_items)
