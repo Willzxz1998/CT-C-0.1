@@ -44,10 +44,10 @@ You usually do **not** buy a separate certificate if the main site already has H
 
 | Mode | Always awake? | What you need |
 |------|---------------|---------------|
-| **A. Keep Streamlit Cloud + WordPress iframe** (current) | No (free Cloud sleeps) | Nothing extra; already works |
+| **A. Keep Streamlit Cloud + WordPress iframe** (current) | No (free Cloud sleeps after about 12 hours). A GitHub Action in this repo visits the app every 8 hours to wake it. | Nothing extra; already works. The public `streamlit.app` URL stays reachable, so this mode cannot limit access to lcatraining.nl only. |
 | **B. Self-host on the WordPress server** | Yes | SSH + nginx + SSL + systemd/Docker |
 
-**For long-term stay on lcatraining.nl without “Get this app back”, choose Mode B.**
+**For long-term stay on lcatraining.nl without “Get this app back”, and to keep the tool reachable only from the group website, choose Mode B.** Streamlit Community Cloud always publishes a public `*.streamlit.app` URL. Only self-hosting behind `lcatraining.nl` removes that public address.
 
 ---
 
