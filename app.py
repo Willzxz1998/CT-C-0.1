@@ -375,9 +375,6 @@ def format_ca_reference_lines() -> list[str]:
         shown.add(citation)
         origin = str(row.get("Origin", "")).strip()
         if origin == "This project" or citation == "(This project)":
-            lines.append(
-                "(This project). Coumaric acid content measured in asparagus, blueberry and nettle residues."
-            )
             continue
         authors = str(row.get("Authors", "")).strip()
         year = row.get("Year")

@@ -27,19 +27,19 @@ NUTS2_TO_PROVINCE = {
 DEFAULT_YEAR = 2022
 
 DATA_TYPES = {
-    "Horticultural Production Overview": "production_kt",
-    "Residue Inventory Overview": "residue_kt",
+    "Horticultural production overview": "production_kt",
+    "Residue inventory overview": "residue_kt",
     "Potential Biochar Production": "biochar_potential_kt",
     "Potential Compost Production": "compost_potential_kt",
     "Potential Coumaric Acid Production": "ca_potential_kg",
-    "Carbon footprint of circular crop production": "gwp_total_kgco2eq_per_kg_crop",
+    "Carbon footprint of circular crop cultivation": "gwp_total_kgco2eq_per_kg_crop",
 }
 
 PUBLIC_DATA_TYPES = [
-    "Horticultural Production Overview",
-    "Residue Inventory Overview",
+    "Horticultural production overview",
+    "Residue inventory overview",
     "Potential production of residue-based product",
-    "Carbon footprint of circular crop production",
+    "Carbon footprint of circular crop cultivation",
 ]
 
 PRODUCT_TYPES = [
@@ -59,10 +59,10 @@ PRODUCT_INTERNAL_VIEW = {
 CA_VIEW = "Potential Coumaric Acid Production"
 BIOCHAR_VIEW = "Potential Biochar Production"
 COMPOST_VIEW = "Potential Compost Production"
-CARBON_VIEW = "Carbon footprint of circular crop production"
-RESIDUE_VIEW = "Residue Inventory Overview"
+CARBON_VIEW = "Carbon footprint of circular crop cultivation"
+RESIDUE_VIEW = "Residue inventory overview"
 
-PRODUCTION_VIEW = "Horticultural Production Overview"
+PRODUCTION_VIEW = "Horticultural production overview"
 
 DATA_CONTRIBUTION_PANEL = "Data Contribution"
 USER_MANUAL_PANEL = "User Manual"

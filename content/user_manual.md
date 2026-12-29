@@ -5,7 +5,7 @@ The Sustainability Tool is an informational and decision-support portal for expl
 
 ### Main functions
 - Visualise **horticultural production**, **residue inventory**, and **potential production of residue-based products** (biochar, compost, or coumaric acid).
-- Calculate the **carbon footprint of circular crop production** (kg CO2eq per kg crop production) under user-defined residue utilization scenarios.
+- Calculate the **carbon footprint of circular crop cultivation** (kg CO2eq per kg crop production) under user-defined residue utilization scenarios.
 - Filter by province, crop, and residue type.
 - Explore rankings, provincial contributions, stacked overviews, and an interactive regional map.
 - Contribute missing or updated data via **Data Contribution**.
@@ -16,7 +16,7 @@ Researchers, policymakers, growers, bioeconomy stakeholders, and students intere
 ### Workflow overview
 1. Open **Homepage** for context and valorisation products.
 2. Go to **Circular horticultural cultivation value chain** and set filters.
-3. Choose one of the four data types: horticultural production overview, residue inventory overview, potential production of residue-based product, or carbon footprint of circular crop production. For residue-based products, select biochar, compost, or coumaric acid.
+3. Choose one of the four data types: Horticultural production overview, Residue inventory overview, Potential production of residue-based product, or Carbon footprint of circular crop cultivation. For residue-based products, select biochar, compost, or coumaric acid.
 4. Explore charts and the map.
 5. Use **Data Contribution** to submit new or improved datasets.
 6. Consult **References** and this manual for methods and terminology.
@@ -56,7 +56,7 @@ Researchers, policymakers, growers, bioeconomy stakeholders, and students intere
 | **Compost production (potential)** | **Wet mass** (kt) |
 | **Biochar production (potential)** | **Dry mass** (kt) |
 | **Coumaric acid production (potential)** | **Mass of CA** (kg), from wet residue inventory |
-| **Carbon footprint of circular crop production** | **kg CO2eq per kg crop production** |
+| **Carbon footprint of circular crop cultivation** | **kg CO2eq per kg crop production** |
 
 For the **carbon footprint** view, the tool combines:
 - production emission per kg crop production,
@@ -109,17 +109,7 @@ The current database is based on data from **2022**. The reference year is fixed
 
 ---
 
-## 5. Original data source
-
-Primary background dataset:
-
-> **Residual Biomass Flows from Horticulture in the Southern Netherlands and Flanders and Biorefinery Concepts**
-
-Project data are maintained in `data/CTCdata.xlsx`, including production, residue inventory, conversion parameters, emission factors, and the selected fresh-weight coumaric acid content sheet (`CA_content`).
-
----
-
-## 6. Data quality requirements for user submissions
+## 5. Data quality requirements for user submissions
 
 Contributions should meet the following minimum standards:
 
@@ -138,7 +128,7 @@ Contributors whose data are accepted will receive an **acknowledgement email**.
 
 ---
 
-## 7. Citation, license, and contact
+## 6. Citation, license, and contact
 
 **Suggested citation:** Circular Cultivation and Chemistry Sustainability Tool, Maastricht University / Interreg Circulaire Teelt en Chemie.
 

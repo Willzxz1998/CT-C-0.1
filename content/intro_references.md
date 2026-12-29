@@ -6,7 +6,7 @@ This research tool supports circular valorization of horticultural residues in t
 ## Functions
 - Visualize horticultural production and residue inventory (2022, provincial level).
 - Evaluate potential production of residue-based products (biochar, compost, or coumaric acid) under user-defined residue utilization scenarios.
-- Estimate the carbon footprint of circular crop production under user-defined residue utilization scenarios.
+- Estimate the carbon footprint of circular crop cultivation under user-defined residue utilization scenarios.
 - Compare crops, provinces, and residue types through ranking, contribution, overview, and map views.
 
 ## Manual
